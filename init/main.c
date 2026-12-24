@@ -248,6 +248,7 @@ bool is_aosp_mode(void)
 	return aosp_mode;
 }
 EXPORT_SYMBOL(is_aosp_mode);
+#endif
 
 static bool usb_sl_disable;
 static char usb_sl_disable_default_arg[] = "usb_sl_disable=0";
@@ -277,7 +278,6 @@ bool is_usb_sl_disabled(void)
 	return usb_sl_disable;
 }
 EXPORT_SYMBOL(is_usb_sl_disabled);
-#endif
 
 static signed char superfloppy_mode;
 static char superfloppy_default_arg[] = "superfloppy=0";
@@ -1329,8 +1329,8 @@ asmlinkage __visible void __init start_kernel(void)
 	apply_superfloppy_default();
 #if !defined(CONFIG_DEFAULT_SUPPORT_AOSP)
 	apply_aosp_mode_default();
-	apply_usb_sl_disable_default();
 #endif
+	apply_usb_sl_disable_default();
 	apply_usb_aoffload_disable_default();
 
 	pr_info("Workaround: aosp_mode=%s\n",

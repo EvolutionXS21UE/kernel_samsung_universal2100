@@ -1635,6 +1635,53 @@ static bool __init_or_module initcall_blacklisted(initcall_t fn)
 #endif
 __setup("initcall_blacklist=", initcall_blacklist);
 
+/*
+ * This tree marks __init functions __nocfi. Raw init-text entry addresses
+ * can lack canonical CFI jump-table entries. Limit the uninstrumented
+ * call to built-in init text or the exact init-text entry of a module
+ * currently being loaded. All other targets retain their CFI checks.
+ */
+static noinline int __nocfi call_init_entry_nocfi(initcall_t fn)
+{
+	return fn();
+}
+
+#if defined(CONFIG_CFI_CLANG) && defined(CONFIG_MODULES)
+static bool initcall_is_loading_module_entry(initcall_t fn)
+{
+	struct module *mod;
+	unsigned long addr = (unsigned long)fn;
+	bool is_entry = false;
+
+	preempt_disable();
+	mod = __module_address(addr);
+	if (mod && mod->state == MODULE_STATE_COMING && mod->init == fn &&
+	    within_module_init(addr, mod) &&
+	    addr < (unsigned long)mod->init_layout.base +
+		   mod->init_layout.text_size)
+		is_entry = true;
+	preempt_enable();
+
+	return is_entry;
+}
+#endif
+
+static int call_initcall_target(initcall_t fn)
+{
+#ifdef CONFIG_CFI_CLANG
+	unsigned long addr = (unsigned long)fn;
+
+	if (addr >= (unsigned long)__inittext_begin &&
+	    addr < (unsigned long)__inittext_end)
+		return call_init_entry_nocfi(fn);
+#ifdef CONFIG_MODULES
+	if (initcall_is_loading_module_entry(fn))
+		return call_init_entry_nocfi(fn);
+#endif
+#endif
+	return fn();
+}
+
 #if IS_BUILTIN(CONFIG_SEC_BOOTSTAT)
 static bool __init_or_module initcall_sec_debug = true;
 
@@ -1646,7 +1693,7 @@ static int __init_or_module do_one_initcall_sec_debug(initcall_t fn)
 	struct device_init_time_entry *entry;
 
 	calltime = ktime_get();
-	ret = fn();
+	ret = call_initcall_target(fn);
 	rettime = ktime_get();
 	delta = ktime_sub(rettime, calltime);
 	duration = (unsigned long long) ktime_to_ns(delta) >> 10;
@@ -1738,7 +1785,7 @@ int __init_or_module do_one_initcall(initcall_t fn)
 #endif
 	{
 		do_trace_initcall_start(fn);
-		ret = fn();
+		ret = call_initcall_target(fn);
 		do_trace_initcall_finish(fn, ret);
 	}
 

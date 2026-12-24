@@ -9,6 +9,8 @@ const char *get_bpf_spoof_version(void);
 bool is_init_debug_enabled(void);
 bool is_dma_buf_env(void);
 bool is_panel_legacy_mode(void);
+bool is_usb_sl_disabled(void);
+bool is_usb_aoffload_disabled(void);
 
 #if defined(CONFIG_DEFAULT_SUPPORT_AOSP)
 static inline bool is_aosp_mode(void)
@@ -22,8 +24,6 @@ static inline bool is_aosp_mode_fast(void)
 }
 #else
 bool is_aosp_mode(void);
-bool is_usb_sl_disabled(void);
-bool is_usb_aoffload_disabled(void);
 
 /* Optimized hot path version using static branch */
 extern struct static_key_false aosp_mode_key;

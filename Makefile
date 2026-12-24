@@ -578,6 +578,8 @@ ifneq ($(CROSS_COMPILE),)
 CLANG_FLAGS	+= --target=$(notdir $(CROSS_COMPILE:%-=%))
 GCC_TOOLCHAIN_DIR := $(dir $(shell which $(CROSS_COMPILE)elfedit))
 CLANG_FLAGS	+= --prefix=$(GCC_TOOLCHAIN_DIR)$(notdir $(CROSS_COMPILE))
+else ifneq ($(CLANG_TRIPLE),)
+CLANG_FLAGS	+= --target=$(notdir $(CLANG_TRIPLE:%-=%))
 endif
 ifneq ($(LLVM_IAS),1)
 CLANG_FLAGS	+= -no-integrated-as
@@ -780,6 +782,7 @@ KBUILD_CFLAGS += -Wno-format-invalid-specifier
 KBUILD_CFLAGS += -Wno-gnu
 # Quiet clang warning: comparison of unsigned expression < 0 is always false
 KBUILD_CFLAGS += -Wno-tautological-compare
+KBUILD_CFLAGS += $(call cc-option,-Wno-uninitialized-const-pointer)
 # CLANG uses a _MergedGlobals as optimization, but this breaks modpost, as the
 # source of a reference will be _MergedGlobals and not on of the whitelisted names.
 # See modpost pattern 2
@@ -920,7 +923,11 @@ endif
 
 ifdef CONFIG_LTO_CLANG
 ifdef CONFIG_THINLTO
+ifdef CONFIG_CFI_CLANG
+CC_FLAGS_LTO_CLANG := -flto=thin -fsplit-lto-unit
+else
 CC_FLAGS_LTO_CLANG := -flto=thin -funified-lto -fno-split-lto-unit
+endif
 ifeq ($(USE_THINLTO_CACHE),1)
 KBUILD_LDFLAGS	+= --thinlto-cache-dir=.thinlto-cache
 endif

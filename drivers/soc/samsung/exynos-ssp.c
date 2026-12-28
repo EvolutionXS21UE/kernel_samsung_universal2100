@@ -25,6 +25,7 @@
 #include <linux/uaccess.h>
 #include <linux/cdev.h>
 #include <linux/debugfs.h>
+#include <linux/file.h>
 #include <linux/timer.h>
 #include <linux/mm.h>
 #include <linux/device.h>
@@ -155,11 +156,13 @@ static int exynos_ssp_get_path(struct device *dev, struct task_struct *task, cha
 	if (IS_ERR(path)) {
 		ret = PTR_ERR(path);
 		ssp_err(dev, "%s: fail to d_path. ret = 0x%x\n", __func__, ret);
-		goto end;
+		goto put_file;
 	}
 
 	memset(task_path, 0, SSP_MAX_USER_PATH_LEN);
 	strncpy(task_path, path, SSP_MAX_USER_PATH_LEN - 1);
+put_file:
+	fput(exe_file);
 end:
 	free_page((unsigned long)buf);
 
